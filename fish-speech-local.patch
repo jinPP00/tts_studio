@@ -1,0 +1,99 @@
+diff --git a/fish_speech/models/text2semantic/inference.py b/fish_speech/models/text2semantic/inference.py
+index acf31ee..8520f08 100644
+--- a/fish_speech/models/text2semantic/inference.py
++++ b/fish_speech/models/text2semantic/inference.py
+@@ -14,7 +14,7 @@ import torch._dynamo.config
+ import torch._inductor.config
+ from loguru import logger
+ from tqdm import tqdm
+-from transformers import AutoTokenizer
++AutoTokenizer = None
+ 
+ from fish_speech.conversation import (
+     CODEBOOK_PAD_TOKEN_ID,
+diff --git a/fish_speech/models/text2semantic/llama.py b/fish_speech/models/text2semantic/llama.py
+index 32307f8..7230010 100644
+--- a/fish_speech/models/text2semantic/llama.py
++++ b/fish_speech/models/text2semantic/llama.py
+@@ -14,7 +14,7 @@ from torch import Tensor
+ from torch.nn import functional as F
+ from torch.nn.attention import SDPBackend, sdpa_kernel
+ from torch.utils.checkpoint import checkpoint
+-from transformers import AutoTokenizer
++AutoTokenizer = None
+ 
+ from fish_speech.tokenizer import SEMANTIC_TOKENS, FishTokenizer
+ from fish_speech.utils import RankedLogger
+diff --git a/fish_speech/models/vqgan/inference.py b/fish_speech/models/vqgan/inference.py
+index 15c14bc..6d6b31d 100644
+--- a/fish_speech/models/vqgan/inference.py
++++ b/fish_speech/models/vqgan/inference.py
+@@ -17,7 +17,7 @@ pyrootutils.setup_root(__file__, indicator=".project-root", pythonpath=True)
+ from fish_speech.utils.file import AUDIO_EXTENSIONS
+ 
+ # register eval resolver
+-OmegaConf.register_new_resolver("eval", eval)
++OmegaConf.register_new_resolver("eval", eval, replace=True)
+ 
+ 
+ def load_model(config_name, checkpoint_path, device="cuda"):
+diff --git a/fish_speech/utils/__init__.py b/fish_speech/utils/__init__.py
+index 53cf2f2..f53b62f 100644
+--- a/fish_speech/utils/__init__.py
++++ b/fish_speech/utils/__init__.py
+@@ -1,24 +1,22 @@
++import random
++import numpy as np
++import torch
++from loguru import logger as _logger
+ from .braceexpand import braceexpand
+ from .context import autocast_exclude_mps
+ from .file import get_latest_checkpoint
+-from .instantiators import instantiate_callbacks, instantiate_loggers
+-from .logger import RankedLogger
+-from .logging_utils import log_hyperparameters
+-from .rich_utils import enforce_tags, print_config_tree
+-from .utils import extras, get_metric_value, set_seed, task_wrapper
+ 
+-__all__ = [
+-    "enforce_tags",
+-    "extras",
+-    "get_metric_value",
+-    "RankedLogger",
+-    "instantiate_callbacks",
+-    "instantiate_loggers",
+-    "log_hyperparameters",
+-    "print_config_tree",
+-    "task_wrapper",
+-    "braceexpand",
+-    "get_latest_checkpoint",
+-    "autocast_exclude_mps",
+-    "set_seed",
+-]
++def RankedLogger(*args, **kwargs):
++    return _logger
++
++def set_seed(seed: int):
++    if seed < 0:
++        seed = -seed
++    if seed > (1 << 31):
++        seed = 1 << 31
++    random.seed(seed)
++    np.random.seed(seed)
++    torch.manual_seed(seed)
++    if torch.cuda.is_available():
++        torch.cuda.manual_seed(seed)
++        torch.cuda.manual_seed_all(seed)
+diff --git a/fish_speech/utils/file.py b/fish_speech/utils/file.py
+index a54c226..728c7e7 100644
+--- a/fish_speech/utils/file.py
++++ b/fish_speech/utils/file.py
+@@ -3,7 +3,7 @@ from pathlib import Path
+ from typing import Union
+ 
+ from loguru import logger
+-from natsort import natsorted
++natsorted = sorted
+ 
+ AUDIO_EXTENSIONS = {
+     ".mp3",
