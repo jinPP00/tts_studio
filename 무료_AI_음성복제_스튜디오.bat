@@ -11,6 +11,11 @@ if not exist "%TARGET_DIR%\launch.py" (
     popd
 )
 
+where py >nul 2>&1
+if %errorlevel%==0 (
+    py -3.12 "%TARGET_DIR%\launch.py" 2>nul
+    if not errorlevel 1 goto :eof
+)
 if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" (
     "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" "%TARGET_DIR%\launch.py"
     goto :eof
